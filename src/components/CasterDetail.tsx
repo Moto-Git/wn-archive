@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  type Broadcast, KIND_LABEL, KIND_COLOR, KIND_BORDER, slotLabel, shortTitle, useAutoMore,
+  type Broadcast, GENRE_LABEL, KIND_LABEL, KIND_COLOR, KIND_BORDER, slotLabel, shortTitle, useAutoMore,
 } from "../lib/broadcast";
 import { useDisplay, useTimes, TimeInfo } from "../lib/display";
 
@@ -413,7 +413,7 @@ export default function CasterDetail({ name, profile = {} }: { name: string; pro
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-neutral-500">{dateLabel(b.date)}</span>
                       <span className={`rounded-md px-2 py-0.5 text-xs ${KIND_COLOR[b.kind] ?? KIND_COLOR.live}`}>
-                        {KIND_LABEL[b.kind] ?? "LIVE"}
+                        {(b.kind === "special" && b.genre && GENRE_LABEL[b.genre]) || KIND_LABEL[b.kind] || "LIVE"}
                       </span>
                     </div>
                     {short && <p title={b.title} className="line-clamp-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">{short}</p>}

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import LiveNowBanner from "./LiveNowBanner";
 import {
-  type Broadcast, KIND_LABEL, KIND_COLOR, KIND_BORDER,
+  type Broadcast, GENRE_LABEL, KIND_LABEL, KIND_COLOR, KIND_BORDER,
   weekday, slotLabel, shortTitle, Highlight, useLiveStatus, jstTime, useAutoMore,
 } from "../lib/broadcast";
 import { useDisplay, useTimes, TimeInfo } from "../lib/display";
@@ -11,10 +11,10 @@ type NameCount = { name: string; count: number };
 const PROGRAMS = ["モーニング", "サンシャイン", "コーヒータイム", "アフタヌーン", "イブニング", "ムーン"];
 const PAGE = 60;
 // URL に載せる絞り込み条件（既定値は "all" / 空文字で、既定値のときは URL から省く）
-const FILTER_KEYS = ["q", "kind", "program", "year", "caster", "forecaster"] as const;
+const FILTER_KEYS = ["q", "kind", "genre", "program", "year", "caster", "forecaster"] as const;
 type FilterKey = typeof FILTER_KEYS[number];
 type Filters = Record<FilterKey, string>;
-const DEFAULTS: Filters = { q: "", kind: "all", program: "all", year: "all", caster: "all", forecaster: "all" };
+const DEFAULTS: Filters = { q: "", kind: "all", genre: "all", program: "all", year: "all", caster: "all", forecaster: "all" };
 
 function dayHeading(d: string) {
   const [y, m, dd] = d.split("-");
@@ -183,11 +183,12 @@ export default function BroadcastArchive() {
   const exceptYear = useMemo(() => broadcasts.filter(
     (b) =>
       (f.kind === "all" || b.kind === f.kind) &&
+      (f.genre === "all" || b.genre === f.genre) &&
       (f.program === "all" || b.program === f.program) &&
       (f.caster === "all" || b.caster === f.caster) &&
       (f.forecaster === "all" || b.weather === f.forecaster) &&
       (!nq || [b.caster, b.title || ""].some((s) => s.replace(/\s/g, "").includes(nq)))
-  ), [broadcasts, nq, f.kind, f.program, f.caster, f.forecaster]);
+  ), [broadcasts, nq, f.kind, f.genre, f.program, f.caster, f.forecaster]);
   const filtered = useMemo(
     () => (f.year === "all" ? exceptYear : exceptYear.filter((b) => b.date.startsWith(f.year))),
     [exceptYear, f.year]
@@ -203,6 +204,12 @@ export default function BroadcastArchive() {
     return c;
   }, [filtered]);
 
+  // 特別番組の分類ごとの件数（多い順）
+  const genres = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const b of broadcasts) if (b.kind === "special" && b.genre) c[b.genre] = (c[b.genre] || 0) + 1;
+    return Object.entries(c).sort((a, b) => b[1] - a[1]);
+  }, [broadcasts]);
   const shown = filtered.slice(0, limit);
   // 1日あたり平均2件以上のときだけ日付の区切り見出しを出す。キャスター絞り込みなど
   // 1日1件が続く一覧では区切りだらけになるので、代わりにカードへ日付を出す。
@@ -257,9 +264,19 @@ export default function BroadcastArchive() {
       <div className="mb-2 flex flex-wrap gap-2">
         <Chip active={f.kind === "all"} onClick={() => set("kind", "all")}>すべて</Chip>
         {KINDS.filter(([, , n]) => n > 0).map(([k, label]) => (
-          <Chip key={k} active={f.kind === k} onClick={() => set("kind", k)}>{label}</Chip>
+          <Chip key={k} active={f.kind === k} onClick={() => { set("kind", k); set("genre", "all"); }}>{label}</Chip>
         ))}
       </div>
+      {f.kind === "special" && (
+        <div className="mb-2 flex flex-wrap gap-1.5 rounded-lg bg-amber-50 p-2 dark:bg-amber-950/30">
+          <Chip active={f.genre === "all"} onClick={() => set("genre", "all")}>特別番組すべて</Chip>
+          {genres.map(([g, n]) => (
+            <Chip key={g} active={f.genre === g} onClick={() => set("genre", g)}>
+              {GENRE_LABEL[g] ?? g}<span className="ml-1 text-xs opacity-60">{n}</span>
+            </Chip>
+          ))}
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         <Chip active={f.program === "all"} onClick={() => set("program", "all")}>全番組</Chip>
         {PROGRAMS.map((p) => (
@@ -327,7 +344,7 @@ export default function BroadcastArchive() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((b, i) => {
           const kindColor = KIND_COLOR[b.kind] ?? KIND_COLOR.live;
-          const kindLabel = KIND_LABEL[b.kind] ?? "LIVE";
+          const kindLabel = (b.kind === "special" && b.genre && GENRE_LABEL[b.genre]) || KIND_LABEL[b.kind] || "LIVE";
           const id = b.video + b.date + b.slot;
           const url = `https://www.youtube.com/watch?v=${b.video}`;
           const short = shortTitle(b.title);

@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 export type Broadcast = {
   date: string; slot: string; program: string;
   caster: string; weather: string; kind: string; video: string; title: string;
+  genre?: string;   // 特別番組の分類（build-data.mjs の specialGenre）
 };
+// 特別番組の分類の表示名（build-data.mjs の GENRES と同じ順）
+export const GENRE_LABEL: Record<string, string> = { quake: "地震解説", climate: "気候変動", sky: "空・宇宙", oneesan: "お天気お姉さん", season: "季節・行事", tieup: "コラボ・企画", learn: "天気と暮らし", caster: "キャスター企画", disaster: "台風・大雨", other: "その他" };
 
 export const KIND_LABEL: Record<string, string> = {
   live: "LIVE", rugby: "ラグビー特番", event: "天体LIVE",
